@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selamat Ulang Tahunn!!!🎉</title>
+    <!-- Tailwind CSS untuk Desain Modern -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Alpine.js untuk Interaksi yang Ringan & Cepat -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        .scratch-container { position: relative; width: 300px; height: 100px; user-select: none; }
+        .scratch-canvas { position: absolute; top: 0; left: 0; cursor: pointer; z-index: 2; }
+        .scratch-text { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 1; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-cover bg-center bg-no-repeat bg-fixed text-white min-h-screen font-sans overflow-x-hidden" 
+      style="background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0,0.6)), url('https://i.postimg.cc/x85J1TzG/ivy-20260704-014417-0000.png');" 
+      x-data="birthdayApp()">
+
+
+    <!-- 1. KOTAK KADO MISTERI (OVERLAY PEMBUKA) -->
+    <div x-show="!started" class="fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="text-center p-6 max-w-sm">
+            <h1 class="text-3xl font-extrabold mb-8 text-pink-400 animate-bounce">Pencet hatinya!! 🎁</h1>
+            <button @click="startExperience()" class="w-40 h-40 bg-pink-500 rounded-2xl shadow-2xl flex items-center justify-center border-4 border-white cursor-pointer hover:scale-110 transition-transform active:scale-95 text-6xl">
+                💝
+            </button>
+            <p class="mt-6 text-gray-300 text-sm animate-pulse">Klik Hatinya...</p>
+        </div>
+    </div>
+
+    <!-- CANVAS UNTUK 2. EFEK LEDAKAN KONFETI -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-40" x-show="started"></canvas>
+
+    <!-- 3. PEMUTAR MUSIK LATAR BELAKANG (MELAYANG) -->
+    <div x-show="started" class="fixed bottom-5 right-5 z-40 bg-white/20 backdrop-blur-md p-3 rounded-full shadow-lg border border-white/30 flex items-center gap-2">
+        <button @click="toggleMusic()" class="p-2 bg-pink-500 rounded-full hover:bg-pink-600 transition text-lg" x-text="isPlaying ? '⏸️' : '▶️'"></button>
+        <span class="text-xs font-semibold pr-2 select-none">Backsound 🎵</span>
+        <!-- Ganti URL ini dengan link mp3 lagu ulang tahun pilihanmu -->
+        <audio id="bg-music" loop src=https://files.catbox.moe/yysagg.mp3></audio>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main x-show="started" x-transition.duration.1000ms class="max-w-4xl mx-auto px-4 py-12 space-y-16">
+        
+        <!-- HEADER & HERO BANNER -->
+        <header class="text-center space-y-4">
+            <div class="inline-block bg-pink-500/30 text-pink-300 text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-widest border border-pink-500/40">Happy Level Up Day!</div>
+            <h1 class="text-5xl md:text-7xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-red-400 to-yellow-300">
+                Selamat Ulang Tahun, <span class="block text-white mt-2">Thalita</span> ✨
+            </h1>
+            <p class="text-lg text-indigo-200 max-w-md mx-auto">Selamat ulang tahun yaaa (yang ke berapa yah) 17?, tambah tua wouww, hmm semoga ulang tahun mu ini menjadi pertanda untuk kamu menjadi orang yang lebih baik (even you already kind tho 😌) selain menjadi lebih baik, semoga semua hajat dan keinginan mu bisa terpenuhi, semoga semakin bahagia, semoga semakin keren, semoga semakin pintar, pokoknya semakin hebat. 
+
+Anyway I brought you a gift, but to be honest idk what thing a gift that's good for you, because you never told me what you like most, sorry if the gift is not too good. 
+
+POKONYA SELAMAT ULANG TAHUNNN KE 17🎉🎊(kalo ga salah) udah bisa bikin ktp yak??
+
+btw keren ngga?? aku buat sendiri nih (90% di bantu ai tapi wwkwk) btw di bawah ada beberapa hal asik, kayaknya 😅</p>
+        </header>
+
+        <!-- 4. KALKULATOR USIA DALAM DETIK -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 text-center border border-white/20 shadow-xl">
+            <h3 class="text-sm font-semibold tracking-wider uppercase text-pink-300 mb-2">Kamu sudah jadi orang cantik di dunia ini selama:</h3>
+            <div class="text-3xl md:text-5xl font-mono font-bold text-yellow-300" x-text="secondsAlive.toLocaleString('id-ID')"></div>
+            <p class="text-xs text-gray-300 mt-2">Woww, lama banget yaa (udah tua kamu😜)</p>
+        </section>
+
+        <!-- 5. KUIS ESTETIK "SEBERAPA KENAL KAMU?" -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 md:p-8 border border-white/20 shadow-xl space-y-6">
+            <div class="flex justify-between items-center border-b border-white/10 pb-4">
+                <h3 class="text-xl font-bold flex items-center gap-2">Mini Kuis nih</h3>
+                <span class="bg-purple-600 px-3 py-1 rounded-full text-xs" x-text="'Skor: ' + quizScore"></span>
+            </div>
+            
+            <div x-show="quizStep < quizQuestions.length" class="space-y-4">
+                <p class="text-lg font-medium" x-text="quizQuestions[quizStep].q"></p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <template x-for="(opt, idx) in quizQuestions[quizStep].o">
+                        <button @click="answerQuiz(idx)" class="bg-indigo-950/40 border border-indigo-400/30 p-4 rounded-xl text-left hover:bg-pink-500/40 hover:border-pink-400 transition cursor-pointer" x-text="opt"></button>
+                    </template>
+                </div>
+            </div>
+
+            <div x-show="quizStep >= quizQuestions.length" class="text-center py-6 space-y-3">
+                <p class="text-2xl font-bold text-emerald-400">🎉 Kuis Selesai!</p>
+                <p x-text="'Kamu berhasil mendapatkan skor ' + quizScore + ' dari ' + quizQuestions.length + '! Sempurna!'"></p>
+                <button @click="resetQuiz()" class="text-xs text-pink-300 underline cursor-pointer">Main Lagi</button>
+            </div>
+        </section>
+
+        <!-- 6. VIRTUAL BUBBLE WRAP (STRESS RELIEF) -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 border border-white/20 shadow-xl text-center space-y-4">
+            <div>
+                <h3 class="text-xl font-bold">Pop The Stress Away 🫧</h3>
+                <p class="text-xs text-gray-300">pencet pencet ini biar ngga stress, tapi masa ulang tahun stress sih😌</p>
+            </div>
+            <div class="grid grid-cols-6 gap-2 max-w-xs mx-auto">
+                <template x-for="(pop, i) in bubbles">
+                    <button @click="popBubble(i)" 
+                            :class="pop ? 'bg-pink-500/20 text-gray-600 border-dashed scale-95' : 'bg-pink-400/80 hover:bg-pink-300 border-solid scale-100'"
+                            class="aspect-square rounded-full border border-white/50 flex items-center justify-center font-bold text-xs transition duration-150 cursor-pointer"
+                            :disabled="pop"
+                            x-text="pop ? 'X' : '•'">
+                    </button>
+                </template>
+            </div>
+            <button @click="resetBubbles()" class="text-xs text-indigo-300 underline cursor-pointer">isi ulang nyu</button>
+        </section>
+
+        <!-- 7. SLIDER / CAROUSEL KENANGAN -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 border border-white/20 shadow-xl space-y-4">
+            <h3 class="text-xl font-bold text-center">📸 Your pic (my fav pic of you)</h3>
+            <div class="relative max-w-md mx-auto aspect-video rounded-2xl overflow-hidden shadow-inner bg-black/40 flex items-center justify-center">
+<template x-for="(photo, index) in photos">
+    <div x-show="currentSlide === index" class="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <!-- Foto akan menjadi background slider yang estetik -->
+        <img :src="photo.image" class="absolute inset-0 w-full h-full object-cover opacity-40">
+        <div class="relative z-10 p-4">
+            <p class="font-bold text-2xl text-yellow-300 drop-shadow-md" x-text="photo.title"></p>
+            <p class="text-sm text-white px-6 mt-2 drop-shadow-md font-medium" x-text="photo.desc"></p>
+        </div>
+    </div>
+</template>
+                <button @click="prevSlide()" class="absolute left-2 bg-black/40 w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/70 cursor-pointer">❮</button>
+                <button @click="nextSlide()" class="absolute right-2 bg-black/40 w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/70 cursor-pointer">❯</button>
+            </div>
+        </section>
+
+        <!-- 8. GOSOK HADIAH DIGITAL (SCRATCH CARD) -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 border border-white/20 shadow-xl flex flex-col items-center space-y-4">
+            <div class="text-center">
+                <h3 class="text-xl font-bold">🎟 Gosok Voucher berhadiah</h3>
+                <p class="text-xs text-gray-300">Gosok pake jari bos</p>
+            </div>
+            <div class="scratch-container rounded-xl overflow-hidden border border-white/30 bg-emerald-800">
+                <div class="scratch-text text-yellow-300 tracking-wider">SELAMATT🎉🎉 kamu dapat...   AKU 😆</div>
+                <canvas id="scratch-canvas" class="scratch-canvas" width="300" height="100"></canvas>
+            </div>
+        </section>
+
+        <!-- 9. TEKA-TEKI KATA RUMPANG (WORD PUZZLE) -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 border border-white/20 shadow-xl text-center space-y-4">
+            <div>
+                <h3 class="text-xl font-bold">🧩 Susun Kata katanyaa</h3>
+                <p class="text-xs text-gray-300">Klik kata-kata acaknya buat merangkai kata yang benar</p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+                <template x-for="(word, idx) in scrambledWords">
+                    <button @click="selectWord(idx)" class="bg-indigo-600/60 hover:bg-indigo-500 px-3 py-1.5 rounded-lg text-sm transition border border-indigo-400/30 cursor-pointer" x-text="word"></button>
+                </template>
+            </div>
+            <div class="bg-black/30 p-4 rounded-xl min-h-[50px] flex items-center justify-center border border-dashed border-white/20">
+                <p class="font-medium text-pink-300" x-text="selectedWords.join(' ') || 'Apa yaaa...'"></p>
+            </div>
+            <div class="flex justify-center gap-4 text-xs">
+                <button @click="checkPuzzle()" class="bg-emerald-600 px-4 py-2 rounded-lg font-bold hover:bg-emerald-500 cursor-pointer">Cek Jawaban</button>
+                <button @click="resetPuzzle()" class="bg-red-600/50 px-4 py-2 rounded-lg hover:bg-red-600 cursor-pointer">Reset</button>
+            </div>
+            <p x-show="puzzleSuccess" class="text-sm font-bold text-green-400 animate-pulse">✨ Horee Kamu Benar! Semoga itu bisa terkabul yaa!! ✨</p>
+        </section>
+
+        <!-- 10. LILIN TIUP INTERAKTIF -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 border border-white/20 shadow-xl text-center space-y-6">
+            <h3 class="text-xl font-bold text-center">🎂 Make a Wish! Tiup Lilinnya</h3>
+            <div class="relative inline-block text-center space-y-1">
+                <!-- Struktur Kue Sederhana -->
+                <div x-show="candleLit" class="w-2 h-8 bg-amber-400 mx-auto animate-pulse rounded-t-full shadow-[0_0_15px_rgba(251,191,36,1)]"></div>
+                <div x-show="!candleLit" class="w-2 h-8 bg-gray-500 mx-auto rounded-t-full"></div>
+                <div class="w-4 h-12 bg-pink-300 mx-auto rounded-sm"></div>
+                <div class="w-32 h-12 bg-purple-500 mx-auto rounded-t-xl border-b-4 border-purple-700 shadow-lg"></div>
+                <div class="w-40 h-14 bg-pink-400 mx-auto rounded-t-xl border-b-4 border-pink-600 shadow-lg flex items-center justify-center text-xs font-bold text-pink-900 tracking-wider">HAPPY BIRTHDAY</div>
+            </div>
+            <div>
+                <button @click="blowCandle()" 
+                        :class="candleLit ? 'bg-amber-500 hover:bg-amber-400' : 'bg-gray-600 cursor-not-allowed'" 
+                        class="px-6 py-2 rounded-full font-bold text-sm shadow-md transition transform active:scale-95 cursor-pointer"
+                        x-text="candleLit ? '💨 Klik untuk Tiup Lilin' : '🥳 UHUYY SELAMAT TAMBAH TUA'">
+                </button>
+            </div>
+        </section>
+
+        <!-- 11. PAPAN KETIK HARAPAN (STICKY NOTES) -->
+        <section class="bg-white/10 backdrop-blur-md rounded-3xl p-6 border border-white/20 shadow-xl space-y-6">
+            <div>
+                <h3 class="text-xl font-bold text-center">📌 Papan Doa & Harapan</h3>
+                <p class="text-xs text-gray-300 text-center">Tulis target, resolusi, atau doa terbaikmu untuk tahun ini.</p>
+            </div>
+            <form @submit.prevent="addWish()" class="flex gap-2 max-w-md mx-auto">
+                <input x-model="newWish" type="text" placeholder="Semoga tahun ini bisa..." class="flex-1 px-4 py-2 rounded-xl bg-black/40 border border-white/20 focus:outline-none focus:border-pink-500 text-sm" required>
+                <button type="submit" class="bg-pink-500 hover:bg-pink-600 px-4 py-2 rounded-xl font-bold text-sm transition cursor-pointer">Tempel 📌</button>
+            </form>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <template x-for="wish in wishes">
+                    <div class="bg-yellow-200 text-gray-900 p-4 rounded-xl shadow-md transform rotate-1 hover:rotate-0 transition duration-200 relative font-medium text-sm border-l-4 border-amber-500">
+                        <p x-text="wish"></p>
+                    </div>
+                </template>
+            </div>
+        </section>
+
+        <!-- FOOTER / KATA PENUTUP -->
+        <footer class="text-center py-8 border-t border-white/10 text-xs text-gray-400 space-y-2">
+            <p>Dibuat dengan sepenuh 💖 untuk merayakan hari bahagiamu.</p>
+            <p>© 2026 Banyu Keren. All rights reserved.</p>
+        </footer>
+
+    </main>
+
+    <!-- LOGIKA APP DENGAN ALPINE.JS & CANVAS -->
+    <script>
+        function birthdayApp() {
+            return {
+                started: false,
+                isPlaying: false,
+                secondsAlive: 0,
+                birthDate: new Date('2009-07-31T00:00:00'), // 👈 Ganti dengan tanggal lahir dia (Format: TAHUN-BULAN-HARI)
+                
+                // State Kuis
+                quizStep: 0,
+                quizScore: 0,
+                quizQuestions: [
+                    { q: "Apa kamu imut?", o: ["Ngga", "Iyah dongg", "kayaknya ngga deh", "y"], a: 1 },
+                    { q: "Apakah kamu baik?", o: ["Pasti dong", "Aku penjahat", "Aku gangster", "Aku pernah ngerampok bank"], a: 0 },
+                    { q: "Apa banyu suka kamu??", o: ["gatau lah", "ngga kayaknya", "Suka banget ", "mungkin"], a: 2 }
+                ],
+
+                // State Bubble Wrap
+                bubbles: Array(24).fill(false),
+
+                // State Slider
+                currentSlide: 0,
+                photos: [
+                    { image: "https://i.postimg.cc/c15bxmFw/IMG-20260704-004148.jpg", },
+                    { image: "https://i.postimg.cc/SQtvSrgP/IMG-20260704-004130.jpg", },
+                    { image: "https://i.postimg.cc/dQSxsB5S/IMG-20260704-004111.jpg", },
+                    { image: "https://i.postimg.cc/PfFRX4SQ/IMG-20250415-194530.jpg", },
+                    { image: "https://i.postimg.cc/6qwnwFDT/IMG-20260704-004924.jpg", },
+                    { image: "https://i.postimg.cc/4xntJ6FK/IMG-20260704-004957.jpg", },
+                    { image: "https://i.postimg.cc/g2wX9YnB/IMG-20250328-113636.jpg", }
+                ],
+
+                // State Puzzle Kata
+                correctSentence: "Semoga panjang umur dan selalu bahagia",
+                scrambledWords: ["selalu", "panjang", "bahagia", "Semoga", "dan", "umur"],
+                selectedWords: [],
+                puzzleSuccess: false,
+
+                // State Lilin & Wish
+                candleLit: true,
+                newWish: '',
+                wishes: [
+                    "Semoga talitha selalu bahagia dan dijauhkan dari segala hal yanh membahayakan ✨",
+                    "Semoga semua impian talitha tahun ini bisa terwujud lancar 🚀"
+                ],
+
+                startExperience() {
+                    this.started = true;
+                    this.toggleMusic();
+                    this.initConfetti();
+                    this.initScratchCard();
+                    
+                    // Jalankan timer detik
+                    setInterval(() => {
+                        const now = new Date();
+                        const diff = now - this.birthDate;
+                        this.secondsAlive = Math.floor(diff / 1000);
+                    }, 1000);
+                },
+
+                toggleMusic() {
+                    const music = document.getElementById('bg-music');
+                    if (this.isPlaying) {
+                        music.pause();
+                    } else {
+                        music.play().catch(e => console.log("Izin audio diperlukan"));
+                    }
+                    this.isPlaying = !this.isPlaying;
+                },
+
+                // Kuis Fungsi
+                answerQuiz(idx) {
+                    if (idx === this.quizQuestions[this.quizStep].a) {
+                        this.quizScore++;
+                    }
+                    this.quizStep++;
+                },
+                resetQuiz() {
+                    this.quizStep = 0;
+                    this.quizScore = 0;
+                },
+
+                // Bubble Wrap
+                popBubble(i) {
+                    this.bubbles[i] = true;
+                    // Trigger sound effect sederhana via browser API jika didukung
+                    if(window.AudioContext) {
+                        let ctx = new (window.AudioContext || window.webkitAudioContext)();
+                        let osc = ctx.createOscillator();
+                        let gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(400, ctx.currentTime);
+                        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.1);
+                    }
+                },
+                resetBubbles() {
+                    this.bubbles = Array(24).fill(false);
+                },
+
+                // Slider fungsi
+                nextSlide() { this.currentSlide = (this.currentSlide + 1) % this.photos.length; },
+                prevSlide() { this.currentSlide = (this.currentSlide - 1 + this.photos.length) % this.photos.length; },
+
+                // Puzzle Fungsi
+                selectWord(idx) {
+                    this.selectedWords.push(this.scrambledWords[idx]);
+                },
+                checkPuzzle() {
+                    if (this.selectedWords.join(' ') === this.correctSentence) {
+                        this.puzzleSuccess = true;
+                    } else {
+                        alert("Salahhh,coba lagi bot😝");
+                        this.resetPuzzle();
+                    }
+                },
+                resetPuzzle() {
+                    this.selectedWords = [];
+                    this.puzzleSuccess = false;
+                },
+
+                // Lilin & Wish
+                blowCandle() { this.candleLit = false; },
+                addWish() {
+                    if (this.newWish.trim() !== '') {
+                        this.wishes.unshift(this.newWish);
+                        this.newWish = '';
+                    }
+                },
+
+                // 2. LOGIKA CANVAS CONFETTI
+                initConfetti() {
+                    const canvas = document.getElementById('confetti-canvas');
+                    const ctx = canvas.getContext('2d');
+                    let width = canvas.width = window.innerWidth;
+                    let height = canvas.height = window.innerHeight;
+                    
+                    window.addEventListener('resize', () => {
+                        width = canvas.width = window.innerWidth;
+                        height = canvas.height = window.innerHeight;
+                    });
+
+                    const colors = ['#f43f5e', '#3b82f6', '#eab308', '#a855f7', '#10b981'];
+                    const particles = Array.from({ length: 100 }, () => ({
+                        x: Math.random() * width,
+                        y: Math.random() * height - height,
+                        r: Math.random() * 6 + 4,
+                        d: Math.random() * height,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        tilt: Math.random() * 10 - 5,
+                        tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+                        tiltAngle: 0
+                    }));
+
+                    function draw() {
+                        ctx.clearRect(0, 0, width, height);
+                        particles.forEach(p => {
+                            p.tiltAngle += p.tiltAngleIncremental;
+                            p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+                            p.x += Math.sin(p.tiltAngle);
+                            p.tilt = Math.sin(p.tiltAngle - p.r / 2) * 5;
+
+                            ctx.beginPath();
+                            ctx.lineWidth = p.r;
+                            ctx.strokeStyle = p.color;
+                            ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+                            ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+                            ctx.stroke();
+
+                            if (p.y > height) {
+                                p.y = -20;
+                                p.x = Math.random() * width;
+                            }
+                        });
+                        requestAnimationFrame(draw);
+                    }
+                    draw();
+                },
+
+                // 8. LOGIKA GOSOK HADIAH (SCRATCH CARD)
+                initScratchCard() {
+                    const canvas = document.getElementById('scratch-canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Buat lapisan abu-abu penutup
+                    ctx.fillStyle = '#9ca3af';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Tambahkan teks petunjuk di atas abu-abu
+                    ctx.fillStyle = '#4b5563';
+                    ctx.font = '14px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Gosok di sini dengan kursor', canvas.width / 2, canvas.height / 2 + 5);
+
+                    let isDrawing = false;
+
+                    function scratch(e) {
+                        if (!isDrawing) return;
+                        const rect = canvas.getBoundingClientRect();
+                        // Mendukung mouse maupun sentuhan layar HP
+                        const x = (e.clientX || e.touches[0].clientX) - rect.left;
+                        const y = (e.clientY || e.touches[0].clientY) - rect.top;
+                        
+                        ctx.globalCompositeOperation = 'destination-out';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 16, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    canvas.addEventListener('mousedown', () => isDrawing = true);
+                    canvas.addEventListener('touchstart', () => isDrawing = true);
+                    canvas.addEventListener('mouseup', () => isDrawing = false);
+                    canvas.addEventListener('touchend', () => isDrawing = false);
+                    canvas.addEventListener('mousemove', scratch);
+                    canvas.addEventListener('touchmove', scratch);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
